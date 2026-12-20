@@ -234,3 +234,7 @@ select.inp option{background:var(--card-solid)}
 @keyframes sp{to{transform:rotate(360deg)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pi{display:inline-flex;shape-rendering:crispEdges}
+
+.next.free .nd{background:transparent;color:var(--ink);border-right:1px dashed #3A4F37}
+.next.free .nb small{color:var(--rose)}
+@media (max-width:420px){.next .ns{font-size:11px;padding:0 10px;white-space:normal;text-align:right;max-width:96px}}

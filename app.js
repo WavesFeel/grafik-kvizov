@@ -205,13 +205,27 @@ function nextCard() {
   const up = S.games.filter(g => g.date >= t).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!up.length) return null;
   const mineNext = me ? up.find(g => status(g).mine) : null;
-  const g = mineNext || up[0], st = status(g), d = parseIso(g.date);
-  const miss = Math.max(0, st.np - st.ph) + Math.max(0, st.nh - st.he);
-  return h("button", { class: "next", onclick: () => { S.y = d.getFullYear(); S.m = d.getMonth(); openDay(g.date); } },
+  let g, label, right, rightCls = "";
+  if (mineNext) {
+    g = mineNext; label = "твоя ближайшая смена";
+    const st = status(g), miss = Math.max(0, st.np - st.ph) + Math.max(0, st.nh - st.he);
+    right = st.full ? "все ✓" : "нужно ещё " + miss; rightCls = st.full ? "" : " need";
+  } else if (me) {
+    const needMe = (x) => { const st = status(x); return me.role === "photo" ? st.ph < st.np : st.he < st.nh; };
+    g = up.find(needMe);
+    if (g) { label = "у тебя пока нет смен · можно взять"; right = me.role === "photo" ? "нужен фотограф" : "нужен помощник"; rightCls = " need"; }
+    else { g = up[0]; label = "у тебя пока нет смен"; right = "везде хватает"; }
+  } else {
+    g = up[0]; label = "ближайшая игра";
+    const st = status(g), miss = Math.max(0, st.np - st.ph) + Math.max(0, st.nh - st.he);
+    right = st.full ? "все ✓" : "нужно " + miss; rightCls = st.full ? "" : " need";
+  }
+  const d = parseIso(g.date);
+  return h("button", { class: "next" + (mineNext ? "" : " free"), onclick: () => { S.y = d.getFullYear(); S.m = d.getMonth(); openDay(g.date); } },
     h("div", { class: "nd" }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
-    h("div", { class: "nb" }, h("small", null, mineNext ? "твоя ближайшая смена" : "ближайшая игра"),
+    h("div", { class: "nb" }, h("small", null, label),
       h("b", null, (g.time ? g.time + " · " : "") + (g.title || "Игра")), h("em", null, g.venue || "")),
-    h("div", { class: "ns" + (st.full ? "" : " need") }, st.full ? "все ✓" : "нужно " + miss));
+    h("div", { class: "ns" + rightCls }, right));
 }
 
 function banners() {
