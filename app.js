@@ -192,7 +192,7 @@ function header() {
   const words = CFG.TITLE.split(" ");
   const intro = !S.introDone;
   let ci = 0;
-  const chars = (w) => intro ? [...w].map(c => h("span", { class: "ch", style: "--i:" + (ci++) }, c)) : w;
+  const chars = (w) => w;
   const mg = monthGames(), t = todayIso();
   const needN = mg.filter(g => g.date >= t && !g.cancelled && !status(g).full).length;
   const kick = MONTHS[S.m] + " · " + mg.length + " " + plural(mg.length, "игра", "игры", "игр") + (needN ? " · " + needN + " " + plural(needN, "ждёт", "ждут", "ждут") + " людей" : "");

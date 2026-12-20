@@ -306,3 +306,16 @@ body{font-family:var(--ui);letter-spacing:-.011em;font-feature-settings:"cv11","
 .adm .dot{width:7px;height:7px;border-radius:50%;background:var(--moss-ink);opacity:.7}
 .me-btn{max-width:46vw}
 @media (max-width:400px){.brand .btxt{display:none}}
+
+/* ===== фикс артефактов в Safari на iPhone ===== */
+/* 1) буквы заголовка: без blur/transform на каждой букве — Safari рисовал вокруг них цветные прямоугольники */
+.hero h1 .ch{display:inline;animation:none}
+.hero h1{animation:heroIn .7s ease-out both}
+@keyframes heroIn{from{opacity:0}}
+.hero h1,.hero h1 .accent{text-shadow:none}
+.hero h1 .accent{animation:none}
+/* 2) «лучи света»: без mask-image, который в Safari иногда даёт цветную полосу */
+.flies::after{-webkit-mask:none;mask:none;background:repeating-linear-gradient(90deg,rgba(170,215,150,.05) 0 2px,transparent 2px 44px);animation:none;opacity:.6}
+@supports (-webkit-touch-callout:none){.flies::after{display:none}}
+.hero{position:relative}
+.hero::before{content:"";position:absolute;left:-10%;top:30px;width:90%;height:220px;background:radial-gradient(closest-side,rgba(170,220,130,.16),transparent);pointer-events:none;z-index:-1}
