@@ -58,8 +58,21 @@ function pixSvg(name, scale) {
   return '<svg width="' + w * s + '" height="' + hgt * s + '" viewBox="0 0 ' + w + " " + hgt + '" shape-rendering="crispEdges" aria-hidden="true">' + body + "</svg>";
 }
 const ICON_SCALE = { upload: 3, cal: 3, mush: 4, mush2: 3, sprout: 3 };
-const GLYPH = { plus: "+", check: "✓", left: "‹", right: "›", close: "✕" };
-function icon(n) { const s = document.createElement("span"); s.style.display = "inline-flex"; s.setAttribute("aria-hidden", "true"); s.textContent = GLYPH[n] || ""; if (!GLYPH[n]) s.style.display = "none"; return s; }
+const LUCIDE = {
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+};
+function icon(n, size) { const s = document.createElement("span"); s.className = "ic"; s.setAttribute("aria-hidden", "true"); if (!LUCIDE[n]) { s.hidden = true; return s; } const z = size || 16; s.innerHTML = '<svg width="' + z + '" height="' + z + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + LUCIDE[n] + '</svg>'; return s; }
+const isCaps = (t) => !!t && t === t.toUpperCase() && /[A-ZА-ЯЁ]{3}/.test(t);
+const niceTitle = (t) => { t = (t || "").trim(); return isCaps(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
+const niceVenue = (t) => { t = (t || "").trim(); return isCaps(t) ? t.toLowerCase().replace(/(^|[\s\-«"(])([a-zа-яё])/g, (m, a, b) => a + b.toUpperCase()) : t; };
+const ROLE_JOIN = { host: "ведущим", photo: "фотографом", helper: "помощником" };
+const ROLE_ONE = { host: "Ведущий", photo: "Фотограф", helper: "Помощники" };
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (y, m, d) => y + "-" + pad(m + 1) + "-" + pad(d);
 const todayIso = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
@@ -176,37 +189,25 @@ async function refresh(silent) {
 function render() {
   const app = document.getElementById("app");
   const keepScroll = window.scrollY;
-  app.replaceChildren(...header(), ...banners(), S.loaded ? h("div", { class: "layout" + (S.introDone ? "" : " rise"), style: "--rd:.5s" }, h("div", { class: "cal-col" }, calendar()), listCol()) : h("div", { class: "empty" }, h("span", { class: "spin" })), footer());
+  app.replaceChildren(header(), ...banners(),
+    S.loaded ? h("div", { class: "layout" }, h("div", { class: "col-a" }, nextCard(), calendar()), listCol())
+             : h("div", { class: "empty" }, h("span", { class: "spin" })), ...[footer()].filter(Boolean));
   window.scrollTo(0, keepScroll);
-  if (S.loaded && !S.introDone) setTimeout(() => { S.introDone = true; }, 0);
   if (S._modalRender) S._modalRender();
 }
 
 function header() {
   const me = meP();
-  const btn = me
-    ? h("button", { class: "me-btn", onclick: pickMe, title: "Сменить" },
-        h("span", { class: "av " + me.role }, initials(me.name)),
-        h("span", { style: "display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0" }, h("span", { class: "nm" }, me.name), h("span", { class: "rl" }, ROLE1[me.role])))
-    : h("button", { class: "me-btn empty", onclick: pickMe }, "Выбери, кто ты");
-  const words = CFG.TITLE.split(" ");
-  const intro = !S.introDone;
-  let ci = 0;
-  const chars = (w) => w;
-  const mg = monthGames(), t = todayIso();
-  const needN = mg.filter(g => g.date >= t && !g.cancelled && !status(g).full).length;
-  const kick = MONTHS[S.m] + " · " + mg.length + " " + plural(mg.length, "игра", "игры", "игр") + (needN ? " · " + needN + " " + plural(needN, "ждёт", "ждут", "ждут") + " людей" : "");
-  return [
-    h("div", { class: "top" + (intro ? " rise" : "") }, h("div", { class: "brand" }, h("span", { class: "logo" }), h("span", { class: "btxt" }, "смены команды")),
-      h("div", { class: "topr" },
-        S.admin ? h("button", { class: "adm on", onclick: openAdmin, "aria-label": "Админ-панель" }, h("span", { class: "dot" }), "Админ")
-                : h("button", { class: "adm", onclick: openLogin, "aria-label": "Вход для админа" }, "Админ"),
-        btn)),
-    h("div", { class: "hero" },
-      h("div", { class: "kicker" + (intro ? " rise" : ""), style: "--rd:.05s" }, kick),
-      h("h1", null, chars(words[0]), words.length > 1 ? [h("br"), h("span", { class: "accent" }, chars(words.slice(1).join(" ")))] : null),
-      S.loaded ? h("div", { class: intro ? "rise" : "", style: "--rd:.35s" }, nextCard()) : null),
-  ];
+  const mg = monthGames();
+  const sub = S.loaded ? MONTHS[S.m].charAt(0).toUpperCase() + MONTHS[S.m].slice(1) + " · " + mg.length + " " + plural(mg.length, "игра", "игры", "игр") : "";
+  const meBtn = me
+    ? h("button", { class: "me", onclick: pickMe, "aria-label": "Сменить, кто я" }, h("span", { class: "av" }, initials(me.name)), h("span", { class: "nm" }, me.name))
+    : h("button", { class: "me pick", onclick: pickMe }, "Выбрать себя");
+  return h("header", { class: "bar" },
+    h("div", { class: "ttl" }, h("h1", null, "Смены"), h("span", null, sub)),
+    h("div", { class: "hr" },
+      h("button", { class: "iconbtn" + (S.admin ? " on" : ""), onclick: S.admin ? openAdmin : openLogin, "aria-label": S.admin ? "Админ-панель" : "Вход для админа", title: S.admin ? "Админ-панель" : "Вход для админа" }, icon("settings", 17)),
+      meBtn));
 }
 
 function nextCard() {
@@ -214,27 +215,24 @@ function nextCard() {
   const up = S.games.filter(g => g.date >= t && !g.cancelled).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!up.length) return null;
   const mineNext = me ? up.find(g => status(g).mine) : null;
-  let g, label, right, rightCls = "";
+  let g, label, badge, warn = false;
   if (mineNext) {
-    g = mineNext; label = "твоя ближайшая смена";
-    const st = status(g), miss = st.miss;
-    right = st.full ? "все ✓" : "нужно ещё " + miss; rightCls = st.full ? "" : " need";
+    g = mineNext; label = "Твоя ближайшая смена";
   } else if (me) {
-    const needMe = (x) => { const st = status(x); return st.have[me.role] < st.need[me.role]; };
-    g = up.find(needMe);
-    if (g) { label = "у тебя пока нет смен · можно взять"; right = ROLE_NEED[me.role]; rightCls = " need"; }
-    else { g = up[0]; label = "у тебя пока нет смен"; right = "везде хватает"; }
-  } else {
-    g = up[0]; label = "ближайшая игра";
-    const st = status(g), miss = st.miss;
-    right = st.full ? "все ✓" : "нужно " + miss; rightCls = st.full ? "" : " need";
-  }
-  const d = parseIso(g.date);
-  return h("button", { class: "next" + (mineNext ? "" : " free"), onclick: () => { S.y = d.getFullYear(); S.m = d.getMonth(); openDay(g.date); } },
-    h("div", { class: "nd" }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
-    h("div", { class: "nb" }, h("small", null, label),
-      h("b", null, (g.time ? g.time + " · " : "") + (g.title || "Игра")), h("em", null, g.venue || "")),
-    h("div", { class: "ns" + rightCls }, right));
+    g = up.find(x => { const st = status(x); return st.have[me.role] < st.need[me.role]; });
+    if (g) { label = "У тебя пока нет смен · можно взять"; badge = ROLE_NEED[me.role].charAt(0).toUpperCase() + ROLE_NEED[me.role].slice(1); warn = true; }
+    else { g = up[0]; label = "У тебя пока нет смен"; }
+  } else { g = up[0]; label = "Ближайшая игра"; }
+  const st = status(g), d = parseIso(g.date);
+  if (!badge) { badge = st.full ? "Все на месте" : "Не хватает " + st.miss + " " + plural(st.miss, "человека", "человек", "человек"); warn = !st.full; }
+  const go = () => { S.y = d.getFullYear(); S.m = d.getMonth(); openDay(g.date); };
+  return h("section", { class: "card next" },
+    h("div", { class: "lbl" }, label),
+    h("div", { class: "nrow" },
+      h("div", { class: "date" + (mineNext ? " acc" : "") }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
+      h("div", { class: "ninfo" }, h("b", null, niceTitle(g.title) || "Игра"),
+        h("div", { class: "meta" }, icon("clock", 14), g.time || "—", g.venue ? [h("span", { class: "sep" }, "·"), icon("pin", 14), niceVenue(g.venue)] : null))),
+    h("div", { class: "nfoot" }, h("span", { class: "badge" + (warn ? " warn" : "") }, badge), h("button", { class: "link", onclick: go }, "Открыть")));
 }
 
 function banners() {
@@ -250,51 +248,35 @@ function calendar() {
   const byDay = {};
   for (const g of monthGames()) (byDay[g.date] = byDay[g.date] || []).push(g);
   const cells = [];
-  ["пн","вт","ср","чт","пт","сб","вс"].forEach((w, i) => cells.push(h("div", { class: "wd" + (i >= 5 ? " we" : "") }, w)));
+  ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(w => cells.push(h("div", { class: "wd" }, w)));
   for (let i = 0; i < lead; i++) cells.push(h("div", { class: "day out" }));
   for (let d = 1; d <= dim; d++) {
-    const key = iso(S.y, S.m, d), gs = byDay[key] || [];
-    const cls = ["day"];
+    const key = iso(S.y, S.m, d), gs = byDay[key] || [], live = gs.filter(g => !g.cancelled);
+    const cls = ["day"]; let label = d + " " + MONTHS_G[S.m];
     if (key === t) cls.push("today");
     if (key < t) cls.push("past");
     if (S.sel === key) cls.push("sel");
-    let label = d + " " + MONTHS_G[S.m];
     const kids = [h("span", { class: "n" }, d)];
-    const live = gs.filter(g => !g.cancelled);
-    if (gs.length && !live.length) {
-      cls.push("has", "cancel");
-      kids.push(h("span", { class: "t" }, "отмена"));
-      label += ", игра отменена";
-    } else if (gs.length) {
-      cls.push("has");
-      const sts = live.map(status);
-      const full = sts.every(s => s.full), mine = sts.some(s => s.mine);
-      if (full) cls.push("full");
-      kids.push(h("span", { class: "t" }, live.length > 1 ? live.length + " игры" : live[0].time));
-      const st = sts[0];
-      const bars = [];
-      for (let i = 0; i < st.nho; i++) bars.push(h("i", { class: i < st.ho ? "ok" : "" }));
-      for (let i = 0; i < st.np; i++) bars.push(h("i", { class: i < st.ph ? "ok" : "" }));
-      for (let i = 0; i < st.nh; i++) bars.push(h("i", { class: i < st.he ? "ok" : "" }));
-      kids.push(h("span", { class: "bars" }, bars));
-      if (mine) kids.push(h("span", { class: "mine", title: "Ты в смене" }, "✓"));
-      label += ", игра " + live.map(g => g.time).join(", ") + (full ? ", все на месте" : ", не хватает людей") + (mine ? ", ты записан" : "");
+    if (gs.length && !live.length) { cls.push("has", "cancel"); label += ", игра отменена"; }
+    else if (gs.length) {
+      const sts = live.map(status), full = sts.every(x => x.full), mine = sts.some(x => x.mine);
+      cls.push("has"); if (mine) cls.push("mine"); else if (!full && key >= t) cls.push("need"); else cls.push("ok");
+      kids.push(h("i", { class: "dot" }));
+      label += ", игра " + live.map(g => g.time).join(", ") + (full ? ", все на месте" : ", не хватает людей") + (mine ? ", ты в смене" : "");
     }
     cells.push(h("button", { class: cls.join(" "), "aria-label": label, disabled: !gs.length || null, onclick: () => openDay(key) }, kids));
   }
   const shift = (k) => { const dt = new Date(S.y, S.m + k, 1); S.y = dt.getFullYear(); S.m = dt.getMonth(); S.sel = null; render(); };
-  return h("div", { class: "card cal" },
-    h("div", { class: "mnav" },
-      h("button", { class: "iconbtn", "aria-label": "Прошлый месяц", onclick: () => shift(-1) }, icon("left")),
-      h("h2", null, MONTHS[S.m], h("small", null, S.y)),
-      h("button", { class: "iconbtn", "aria-label": "Следующий месяц", onclick: () => shift(1) }, icon("right"))),
+  return h("section", { class: "card cal" },
+    h("div", { class: "chead" }, h("h2", null, MONTHS[S.m].charAt(0).toUpperCase() + MONTHS[S.m].slice(1) + " " + S.y),
+      h("div", { class: "arrows" },
+        h("button", { class: "iconbtn sm", "aria-label": "Прошлый месяц", onclick: () => shift(-1) }, icon("left")),
+        h("button", { class: "iconbtn sm", "aria-label": "Следующий месяц", onclick: () => shift(1) }, icon("right")))),
     h("div", { class: "grid" }, cells),
     h("div", { class: "legend" },
-      h("span", null, h("i", { class: "sw", style: "background:var(--rose-bg);border:1px solid var(--rose-line)" }), "нужны люди"),
-      h("span", null, h("i", { class: "sw", style: "background:var(--moss-bg);border:1px solid var(--moss-line)" }), "все на месте"),
-      h("span", null, h("i", { class: "sw", style: "background:var(--lamp);border-radius:50%;box-shadow:0 0 8px #FFD978" }), "ты в смене"),
-      h("span", null, h("i", { class: "sw", style: "border:1px dashed var(--dim)" }), "отмена"),
-      h("span", null, "полоски: ведущий · фотограф · помощники")));
+      h("span", null, h("i", { class: "lg need" }), "Нужны люди"),
+      h("span", null, h("i", { class: "lg mine" }), "Твоя смена"),
+      h("span", null, h("i", { class: "lg cancel" }), "Отмена")));
 }
 
 function listCol() {
@@ -322,44 +304,43 @@ function listCol() {
 }
 
 function gameCard(g) {
-  const st = status(g), d = parseIso(g.date), t = todayIso(), me = meP();
+  const d = parseIso(g.date), t = todayIso(), me = meP();
   const su = signupsOf(g.id);
-  const roleBox = (role) => {
+  const roleRow = (role) => {
     const list = su.filter(s => s.p.role === role);
-    const need = needOf(g, role), ok = list.length >= need;
-    const iAmHere = me && me.role === role && list.some(s => s.person_id === me.id);
-    const kids = list.map(s => h("span", { class: "pchip" + (s.person_id === S.me ? " me" : "") },
-      h("span", { class: "av " + role }, initials(s.p.name)), s.p.name + (s.p.active ? "" : " (нет в команде)"),
-      S.admin ? h("button", { class: "x", "aria-label": "Убрать " + s.p.name, onclick: (e) => { e.stopPropagation(); toggle(g, s.p, false); } }, "×") : null));
-    if (!list.length) kids.push(h("span", { class: "nobody" }, "пока никого"));
+    const need = needOf(g, role), short = list.length < need;
+    if (!need && !list.length) return null;
+    const kids = list.map(s => h("span", { class: "chip" + (s.person_id === S.me ? " me" : "") },
+      h("span", { class: "av s" }, initials(s.p.name)), s.p.name + (s.p.active ? "" : " (нет в команде)"),
+      S.admin ? h("button", { class: "x", "aria-label": "Убрать " + s.p.name, onclick: (e) => { e.stopPropagation(); toggle(g, s.p, false); } }, icon("close", 12)) : null));
+    if (short && !g.cancelled) kids.push(h("span", { class: "free" }, list.length ? "ещё " + (need - list.length) + " " + plural(need - list.length, "место", "места", "мест") : "пока никого"));
     if (S.admin) {
       const free = S.people.filter(p => p.active && p.role === role && !list.some(s => s.person_id === p.id));
-      if (free.length) {
-        const sel = h("select", { class: "addsel", "aria-label": "Добавить человека", onchange: (e) => { const p = person(e.target.value); if (p) toggle(g, p, true); } },
-          h("option", { value: "" }, "+ добавить"), free.map(p => h("option", { value: p.id }, p.name)));
-        kids.push(sel);
-      }
+      if (free.length) kids.push(h("select", { class: "addsel", "aria-label": "Добавить человека", onchange: (e) => { const p = person(e.target.value); if (p) toggle(g, p, true); } },
+        h("option", { value: "" }, "+ добавить"), free.map(p => h("option", { value: p.id }, p.name))));
     }
-    let btn = null;
-    if (me && me.role === role && !g.cancelled) {
-      btn = h("button", { class: "join" + (iAmHere ? " on" : ""), onclick: (e) => { if (!iAmHere) burst(e.currentTarget); toggle(g, me, !iAmHere); } },
-        iAmHere ? [icon("check"), "Ты в смене · отменить"] : [icon("plus"), "Я буду"]);
-    }
-    return h("div", { class: "role" + (ok ? " ok" : "") },
-      h("div", { class: "rh" }, h("span", { class: "lbl" }, ROLE_SHORT[role]),
-        h("span", { class: "need" }, ok ? "✓ " + list.length + "/" + need : list.length + "/" + need)),
-      h("div", { class: "people" }, kids), btn);
+    return h("div", { class: "role" },
+      h("div", { class: "rh" }, h("span", null, ROLE_ONE[role]), h("span", { class: "cnt" + (short && !g.cancelled ? " short" : "") }, list.length + " из " + need)),
+      h("div", { class: "ppl" }, kids));
   };
-  const adminBar = S.admin ? h("div", { class: "gadmin" },
-    h("button", { class: "btn sm" + (g.cancelled ? "" : " danger"), onclick: () => setCancelled(g, !g.cancelled) }, g.cancelled ? "Вернуть игру" : "Отменить игру")) : null;
-  return h("div", { class: "card game" + (g.date < t ? " past" : "") + (g.cancelled ? " cancelled" : ""), id: "g-" + g.id, "data-date": g.date },
-    h("div", { class: "dbox" }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
-    h("div", { style: "min-width:0" },
-      g.cancelled ? h("div", { class: "ctag" }, "Игра отменена") : null,
-      h("div", { class: "ghead" }, h("span", { class: "gtime" }, g.time || "—"), h("span", { class: "gtitle" }, g.title || "Игра")),
-      g.subtitle ? h("div", { class: "gsub" }, g.subtitle) : null,
-      g.venue ? h("span", { class: "gvenue" }, g.venue) : null),
-    h("div", { class: "roles" }, ROLES.map(roleBox)), adminBar);
+  let action = null;
+  if (me && !g.cancelled) {
+    const iAmHere = su.some(s => s.person_id === me.id);
+    action = iAmHere
+      ? h("button", { class: "btn outline", onclick: () => toggle(g, me, false) }, icon("check"), "Ты записан · отменить")
+      : h("button", { class: "btn primary", onclick: (e) => { burst(e.currentTarget); toggle(g, me, true); } }, icon("plus"), "Записаться " + ROLE_JOIN[me.role]);
+  }
+  const adminBar = S.admin ? h("div", { class: "gadmin" }, h("button", { class: "btn ghost sm" + (g.cancelled ? "" : " danger"), onclick: () => setCancelled(g, !g.cancelled) }, g.cancelled ? "Вернуть игру" : "Отменить игру")) : null;
+  return h("section", { class: "card game" + (g.date < t ? " past" : "") + (g.cancelled ? " cancelled" : ""), id: "g-" + g.id, "data-date": g.date },
+    h("div", { class: "ghead" },
+      h("div", { class: "date sm" }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
+      h("div", { class: "ginfo" },
+        g.cancelled ? h("span", { class: "badge warn" }, "Игра отменена") : null,
+        h("b", { class: "gt" }, niceTitle(g.title) || "Игра"),
+        g.subtitle ? h("div", { class: "gs" }, g.subtitle) : null,
+        h("div", { class: "meta" }, icon("clock", 14), g.time || "—", g.venue ? [h("span", { class: "sep" }, "·"), icon("pin", 14), niceVenue(g.venue)] : null))),
+    h("div", { class: "roles" }, ROLES.map(roleRow)),
+    action, adminBar);
 }
 
 async function setCancelled(g, val) {
@@ -373,11 +354,9 @@ async function setCancelled(g, val) {
 }
 
 function footer() {
-  return h("div", { class: "foot" },
-    S.admin
-      ? [h("button", { class: "btn dark", onclick: openAdmin }, "Админ-панель"), h("button", { class: "btn", onclick: logoutAdmin }, "Выйти из админки")]
-      : null);
+  return S.admin ? h("div", { class: "foot" }, h("button", { class: "btn ghost sm", onclick: logoutAdmin }, "Выйти из админки")) : null;
 }
+
 async function logoutAdmin() { await S.api.logout(); S.admin = false; if (S._modalClose) S._modalClose(); render(); toast("Вышел из админки");
 }
 
@@ -679,28 +658,8 @@ function adminTeam(rerender) {
 }
 
 // ---------- старт ----------
-function flies() {
-  const box = document.getElementById("flies"); if (!box) return;
-  const n = window.innerWidth < 600 ? 14 : 22;
-  for (let i = 0; i < n; i++) {
-    const f = document.createElement("i");
-    const big = Math.random() < .25;
-    const sz = big ? 18 + Math.random() * 26 : 4 + Math.random() * 6;
-    f.style.cssText = "left:" + (Math.random() * 100).toFixed(1) + "%;top:" + (Math.random() * 100).toFixed(1) + "%;--s:" + sz.toFixed(0) + "px;--b:" + (big ? 3 + Math.random() * 3 : 0).toFixed(1) + "px;--o:" + (big ? .35 : .9) + ";--d:" + (8 + Math.random() * 9).toFixed(1) + "s;--del:" + (-Math.random() * 12).toFixed(1) + "s;--dx:" + Math.round(Math.random() * 90 - 45) + "px;--dy:" + Math.round(-30 - Math.random() * 70) + "px";
-    box.append(f);
-  }
-}
-function burst(el) {
-  try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
-  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  for (let i = 0; i < 12; i++) {
-    const s = document.createElement("i"); s.className = "spark";
-    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
-    s.style.cssText = "left:" + (cx - 3) + "px;top:" + (cy - 3) + "px;--sx:" + (Math.cos(a) * d).toFixed(0) + "px;--sy:" + (Math.sin(a) * d - 20).toFixed(0) + "px;animation-delay:" + (Math.random() * .08).toFixed(2) + "s";
-    document.body.append(s); setTimeout(() => s.remove(), 1000);
-  }
-}
+function flies() {}
+function burst(el) { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
 flies();
 
 (async () => {
