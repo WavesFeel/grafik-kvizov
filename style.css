@@ -1,13 +1,13 @@
 /* Дизайн в духе shadcn/ui, проверен по правилам Unslop (heydamir/unslop, CC BY 4.0 — Damir Sokolovsky):
-   нейтральные поверхности, тонкие рамки, один акцент (розовый, как даты на афишах Chill Quiz),
+   нейтральные поверхности, тонкие рамки, один акцент (синий),
    вес шрифта 400–600, обычный регистр, без свечения, градиентов и зацикленной анимации. */
 :root{
   color-scheme:light;
   --bg:#FAFAF9; --card:#FFFFFF; --fg:#18181B; --muted:#71717A; --muted2:#A1A1AA;
   --border:#E4E4E7; --sub:#F4F4F5; --sub2:#EBEBED;
-  --acc:#E5306E; --acc-fg:#FFFFFF; --acc-ink:#C81E5A; --acc-bd:#F6C7D7; --acc-soft:#FDF1F5;
-  --ok:#15803D; --ok-soft:#ECFDF3; --ok-bd:#BBF7D0;
-  --host:#B45309; --host-soft:#FEF3C7; --photo:#BE185D; --photo-soft:#FCE7F3; --helper:#1D4ED8; --helper-soft:#DBEAFE;
+  --acc:#2563EB; --acc-fg:#FFFFFF; --acc-ink:#1D4ED8; --acc-bd:#BFDBFE; --acc-soft:#EFF6FF;
+  --bad:#DC2626; --bad-bd:#FECACA; --bad-soft:#FEF2F2; --ok:#15803D; --ok-soft:#ECFDF3; --ok-bd:#BBF7D0;
+  --host:#B45309; --host-soft:#FEF3C7; --photo:#6D28D9; --photo-soft:#EDE9FE; --helper:#0F766E; --helper-soft:#CCFBF1;
   --ring:#18181B; --shadow:0 1px 2px rgba(24,24,27,.05);
   --r:16px; --r-sm:10px;
   --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
@@ -16,9 +16,9 @@
   color-scheme:dark;
   --bg:#0A0A0B; --card:#111113; --fg:#FAFAFA; --muted:#A1A1AA; --muted2:#52525B;
   --border:#27272A; --sub:#1C1C1F; --sub2:#242428;
-  --acc:#E5306E; --acc-fg:#FFFFFF; --acc-ink:#F472A0; --acc-bd:#5B1E33; --acc-soft:#2A1019;
-  --ok:#4ADE80; --ok-soft:#0D2617; --ok-bd:#14532D;
-  --host:#FBBF24; --host-soft:#2E2108; --photo:#F472B6; --photo-soft:#2E0F1F; --helper:#60A5FA; --helper-soft:#0F1E3A;
+  --acc:#3B82F6; --acc-fg:#FFFFFF; --acc-ink:#93C5FD; --acc-bd:#1E3A8A; --acc-soft:#0F1B33;
+  --bad:#F87171; --bad-bd:#7F1D1D; --bad-soft:#2A0F0F; --ok:#4ADE80; --ok-soft:#0D2617; --ok-bd:#14532D;
+  --host:#FBBF24; --host-soft:#2E2108; --photo:#A78BFA; --photo-soft:#1E1633; --helper:#2DD4BF; --helper-soft:#0B2523;
   --ring:#FAFAFA; --shadow:none; --seg:#2C2C31;
 }}
 *{box-sizing:border-box;min-width:0}
@@ -168,8 +168,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 .btn.ghost:hover{background:var(--sub);color:var(--fg)}
 .btn.dark{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .btn.sm{height:40px;padding:0 14px;font-size:13.5px;border-radius:10px}
-.btn.danger{color:var(--acc-ink);border-color:var(--acc-bd)}
-.btn.danger:hover{background:var(--acc-soft)}
+.btn.danger{color:var(--bad);border-color:var(--bad-bd)}
+.btn.danger:hover{background:var(--bad-soft)}
 .btn:disabled{opacity:.5;cursor:default}
 .empty{text-align:center;color:var(--muted);padding:32px 16px}
 .empty b{display:block;color:var(--fg);font-weight:500;font-size:15px;margin-bottom:4px}

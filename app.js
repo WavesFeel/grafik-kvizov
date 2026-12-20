@@ -477,7 +477,7 @@ function adminUpload(rerender, close) {
     const drop = h("label", { class: "drop", for: "files",
       ondragover: (e) => { e.preventDefault(); drop.classList.add("over"); }, ondragleave: () => drop.classList.remove("over"),
       ondrop: (e) => { e.preventDefault(); AD.files.push(...[...e.dataTransfer.files].filter(f => f.type.startsWith("image/"))); rerender(); } },
-      h("span", { style: "color:var(--pink)" }, icon("upload")), h("b", null, "Выбери фото расписания"), h("small", null, "Можно сразу несколько картинок за месяц"));
+      h("span", { style: "color:var(--acc)" }, icon("upload")), h("b", null, "Выбери фото расписания"), h("small", null, "Можно сразу несколько картинок за месяц"));
     out.push(inp, drop);
     if (AD.files.length) {
       out.push(h("div", { class: "thumbs" }, AD.files.map((f, i) => {
