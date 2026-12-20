@@ -55,6 +55,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @keyframes ping{0%{box-shadow:0 0 0 0 rgba(236,235,210,.45)}70%,100%{box-shadow:0 0 0 12px rgba(236,235,210,0)}}
 .av.photo{background:var(--cream);color:var(--on-cream)}
 .av.helper{background:var(--moss);color:var(--moss-ink)}
+.av.host{background:var(--lamp);color:#2A2008}
 
 .hero{margin:26px 0 4px}
 .hero .kicker{font-weight:800;color:var(--moss);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
@@ -238,3 +239,5 @@ select.inp option{background:var(--card-solid)}
 .next.free .nd{background:transparent;color:var(--ink);border-right:1px dashed #3A4F37}
 .next.free .nb small{color:var(--rose)}
 @media (max-width:420px){.next .ns{font-size:11px;padding:0 10px;white-space:normal;text-align:right;max-width:96px}}
+
+@media (min-width:560px){.roles{grid-template-columns:1fr 1fr}.roles .role:first-child{grid-column:1/-1}}

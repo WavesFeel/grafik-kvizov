@@ -1,14 +1,17 @@
 (function () {
 "use strict";
-const CFG = Object.assign({ NEED_PHOTO: 1, NEED_HELPER: 2, ADMIN_LOGIN_DOMAIN: "example.com", TITLE: "График квизов" }, window.APP_CONFIG || {});
+const CFG = Object.assign({ NEED_PHOTO: 1, NEED_HELPER: 2, NEED_HOST: 1, ADMIN_LOGIN_DOMAIN: "example.com", TITLE: "График квизов" }, window.APP_CONFIG || {});
 const DEMO = !(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
 const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
 const MONTHS_G = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 const WD = ["вс","пн","вт","ср","чт","пт","сб"];
 const WD_FULL = ["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
-const ROLE = { photo: "Фотографы", helper: "Помощники админа" };
-const ROLE1 = { photo: "фотограф", helper: "помощник админа" };
+const ROLES = ["host", "photo", "helper"];
+const ROLE = { host: "Ведущие", photo: "Фотографы", helper: "Помощники админа" };
+const ROLE_SHORT = { host: "Ведущий", photo: "Фотографы", helper: "Помощники" };
+const ROLE_NEED = { host: "нужен ведущий", photo: "нужен фотограф", helper: "нужен помощник" };
+const ROLE1 = { host: "ведущий", photo: "фотограф", helper: "помощник админа" };
 
 // ---------- утилиты ----------
 const store = {
@@ -75,7 +78,7 @@ function toast(msg) {
 function demoApi() {
   const KEY = "qz_demo_db";
   const seed = () => ({
-    people: [["Бекжан","photo"],["Фиалка","photo"],["Лера","helper"],["Тая","helper"],["Алтынай","helper"],["Наиль","helper"]]
+    people: [["Артём","host"],["Бекжан","photo"],["Фиалка","photo"],["Лера","helper"],["Тая","helper"],["Алтынай","helper"],["Наиль","helper"]]
       .map(([name, role], i) => ({ id: uid(), name, role, active: true, created_at: i })),
     games: [], signups: [],
   });
@@ -145,12 +148,14 @@ const S = {
 const person = (id) => S.people.find(p => p.id === id);
 const meP = () => { const p = person(S.me); return p && p.active ? p : null; };
 const signupsOf = (gid) => S.signups.filter(s => s.game_id === gid).map(s => Object.assign({}, s, { p: person(s.person_id) })).filter(s => s.p).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
-const needOf = (g, role) => role === "photo" ? (g.need_photo ?? CFG.NEED_PHOTO) : (g.need_helper ?? CFG.NEED_HELPER);
+const needOf = (g, role) => role === "photo" ? (g.need_photo ?? CFG.NEED_PHOTO) : role === "host" ? (g.need_host ?? CFG.NEED_HOST) : (g.need_helper ?? CFG.NEED_HELPER);
 function status(g) {
   const su = signupsOf(g.id);
-  const ph = su.filter(s => s.p.role === "photo").length, he = su.filter(s => s.p.role === "helper").length;
-  const np = needOf(g, "photo"), nh = needOf(g, "helper");
-  return { ph, he, np, nh, full: ph >= np && he >= nh, mine: !!S.me && su.some(s => s.person_id === S.me) };
+  const ph = su.filter(s => s.p.role === "photo").length, he = su.filter(s => s.p.role === "helper").length, ho = su.filter(s => s.p.role === "host").length;
+  const np = needOf(g, "photo"), nh = needOf(g, "helper"), nho = needOf(g, "host");
+  const have = { photo: ph, helper: he, host: ho }, need = { photo: np, helper: nh, host: nho };
+  const miss = Math.max(0, np - ph) + Math.max(0, nh - he) + Math.max(0, nho - ho);
+  return { ph, he, ho, np, nh, nho, have, need, miss, full: miss === 0, mine: !!S.me && su.some(s => s.person_id === S.me) };
 }
 const monthGames = () => { const pre = S.y + "-" + pad(S.m + 1) + "-"; return S.games.filter(g => g.date.startsWith(pre)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); };
 
@@ -208,16 +213,16 @@ function nextCard() {
   let g, label, right, rightCls = "";
   if (mineNext) {
     g = mineNext; label = "твоя ближайшая смена";
-    const st = status(g), miss = Math.max(0, st.np - st.ph) + Math.max(0, st.nh - st.he);
+    const st = status(g), miss = st.miss;
     right = st.full ? "все ✓" : "нужно ещё " + miss; rightCls = st.full ? "" : " need";
   } else if (me) {
-    const needMe = (x) => { const st = status(x); return me.role === "photo" ? st.ph < st.np : st.he < st.nh; };
+    const needMe = (x) => { const st = status(x); return st.have[me.role] < st.need[me.role]; };
     g = up.find(needMe);
-    if (g) { label = "у тебя пока нет смен · можно взять"; right = me.role === "photo" ? "нужен фотограф" : "нужен помощник"; rightCls = " need"; }
+    if (g) { label = "у тебя пока нет смен · можно взять"; right = ROLE_NEED[me.role]; rightCls = " need"; }
     else { g = up[0]; label = "у тебя пока нет смен"; right = "везде хватает"; }
   } else {
     g = up[0]; label = "ближайшая игра";
-    const st = status(g), miss = Math.max(0, st.np - st.ph) + Math.max(0, st.nh - st.he);
+    const st = status(g), miss = st.miss;
     right = st.full ? "все ✓" : "нужно " + miss; rightCls = st.full ? "" : " need";
   }
   const d = parseIso(g.date);
@@ -259,6 +264,7 @@ function calendar() {
       kids.push(h("span", { class: "t" }, gs.length > 1 ? gs.length + " игры" : gs[0].time));
       const st = sts[0];
       const bars = [];
+      for (let i = 0; i < st.nho; i++) bars.push(h("i", { class: i < st.ho ? "ok" : "" }));
       for (let i = 0; i < st.np; i++) bars.push(h("i", { class: i < st.ph ? "ok" : "" }));
       for (let i = 0; i < st.nh; i++) bars.push(h("i", { class: i < st.he ? "ok" : "" }));
       kids.push(h("span", { class: "bars" }, bars));
@@ -278,7 +284,7 @@ function calendar() {
       h("span", null, h("i", { class: "sw", style: "background:var(--rose-bg);border:1px solid var(--rose-line)" }), "нужны люди"),
       h("span", null, h("i", { class: "sw", style: "background:var(--moss-bg);border:1px solid var(--moss-line)" }), "все на месте"),
       h("span", null, h("i", { class: "sw", style: "background:var(--lamp);border-radius:50%;box-shadow:0 0 8px #FFD978" }), "ты в смене"),
-      h("span", null, "полоски: фотограф · помощники")));
+      h("span", null, "полоски: ведущий · фотограф · помощники")));
 }
 
 function listCol() {
@@ -330,7 +336,7 @@ function gameCard(g) {
         iAmHere ? [icon("check"), "Ты в смене · отменить"] : [icon("plus"), "Я буду"]);
     }
     return h("div", { class: "role" + (ok ? " ok" : "") },
-      h("div", { class: "rh" }, h("span", { class: "lbl" }, role === "photo" ? "Фотографы" : "Помощники"),
+      h("div", { class: "rh" }, h("span", { class: "lbl" }, ROLE_SHORT[role]),
         h("span", { class: "need" }, ok ? "✓ " + list.length + "/" + need : list.length + "/" + need)),
       h("div", { class: "people" }, kids), btn);
   };
@@ -340,7 +346,7 @@ function gameCard(g) {
       h("div", { class: "ghead" }, h("span", { class: "gtime" }, g.time || "—"), h("span", { class: "gtitle" }, g.title || "Игра")),
       g.subtitle ? h("div", { class: "gsub" }, g.subtitle) : null,
       g.venue ? h("span", { class: "gvenue" }, g.venue) : null),
-    h("div", { class: "roles" }, roleBox("photo"), roleBox("helper")));
+    h("div", { class: "roles" }, ROLES.map(roleBox)));
 }
 
 function footer() {
@@ -402,7 +408,7 @@ function pickMe() {
           h("span", { class: "av " + role }, initials(p.name)), p.name))) : h("div", { class: "hint" }, "Пока никого. Админ добавит людей."));
     };
     return [h("div", { class: "hint" }, "Выбери себя один раз, телефон запомнит. Потом просто жми «Я буду» на нужных играх."),
-      group("photo"), group("helper"),
+      ROLES.map(group),
       S.me ? h("div", { style: "margin-top:16px" }, h("button", { class: "btn sm", onclick: () => { S.me = null; store.set("qz_me", null); close(); render(); } }, "Это не я, сбросить")) : null];
   });
 }
@@ -503,7 +509,7 @@ function adminUpload(rerender, close) {
     h("button", { class: "btn sm", onclick: () => { AD.rows = null; AD.files = []; rerender(); } }, "Отмена")),
     h("button", { class: "btn pri", style: "width:100%;justify-content:center;margin-top:12px", disabled: !n || null, onclick: async (e) => {
       e.target.disabled = true;
-      const list = rows.filter(r => r.on && r.day && r.day <= dim).map(r => ({ date: iso(AD.y, AD.m, r.day), time: (r.time || "").trim(), title: (r.title || "").trim(), subtitle: (r.subtitle || "").trim(), venue: (r.venue || "").trim(), need_photo: CFG.NEED_PHOTO, need_helper: CFG.NEED_HELPER }));
+      const list = rows.filter(r => r.on && r.day && r.day <= dim).map(r => ({ date: iso(AD.y, AD.m, r.day), time: (r.time || "").trim(), title: (r.title || "").trim(), subtitle: (r.subtitle || "").trim(), venue: (r.venue || "").trim(), need_photo: CFG.NEED_PHOTO, need_helper: CFG.NEED_HELPER, need_host: CFG.NEED_HOST }));
       try {
         await S.api.addGames(list);
         S.y = AD.y; S.m = AD.m; AD.rows = null; AD.files = [];
@@ -532,16 +538,16 @@ async function runOcr(rerender) {
 }
 
 function gameForm(g, onSave, onCancel) {
-  const v = Object.assign({ date: iso(S.y, S.m, 1), time: "", title: "", subtitle: "", venue: "", need_photo: CFG.NEED_PHOTO, need_helper: CFG.NEED_HELPER }, g || {});
+  const v = Object.assign({ date: iso(S.y, S.m, 1), time: "", title: "", subtitle: "", venue: "", need_photo: CFG.NEED_PHOTO, need_helper: CFG.NEED_HELPER, need_host: CFG.NEED_HOST }, g || {});
   const f = (k, type, label, extra) => h("div", { class: "field", style: "margin:0" }, h("label", null, label), h("input", Object.assign({ class: "inp", type: type || "text", value: v[k] ?? "", oninput: (e) => { v[k] = type === "number" ? Number(e.target.value) : e.target.value; } }, extra || {})));
   return h("div", { class: "card", style: "padding:12px;margin-bottom:10px;display:grid;gap:10px;grid-template-columns:1fr 1fr" },
     f("date", "date", "Дата"), f("time", "time", "Время"),
     h("div", { style: "grid-column:1/-1" }, f("title", "text", "Название")),
     h("div", { style: "grid-column:1/-1" }, f("subtitle", "text", "Тема / подзаголовок")),
     h("div", { style: "grid-column:1/-1" }, f("venue", "text", "Место")),
-    f("need_photo", "number", "Нужно фотографов", { min: 0, max: 5 }), f("need_helper", "number", "Нужно помощников", { min: 0, max: 10 }),
+    f("need_host", "number", "Нужно ведущих", { min: 0, max: 3 }), f("need_photo", "number", "Нужно фотографов", { min: 0, max: 5 }), f("need_helper", "number", "Нужно помощников", { min: 0, max: 10 }),
     h("div", { class: "flex", style: "grid-column:1/-1" },
-      h("button", { class: "btn pri sm", onclick: () => { if (!v.date) return toast("Укажи дату"); onSave({ date: v.date, time: v.time, title: v.title.trim(), subtitle: (v.subtitle || "").trim(), venue: (v.venue || "").trim(), need_photo: v.need_photo, need_helper: v.need_helper }); } }, "Сохранить"),
+      h("button", { class: "btn pri sm", onclick: () => { if (!v.date) return toast("Укажи дату"); onSave({ date: v.date, time: v.time, title: v.title.trim(), subtitle: (v.subtitle || "").trim(), venue: (v.venue || "").trim(), need_photo: v.need_photo, need_helper: v.need_helper, need_host: v.need_host }); } }, "Сохранить"),
       h("button", { class: "btn sm", onclick: onCancel }, "Отмена")));
 }
 
@@ -558,7 +564,7 @@ function adminGames(rerender) {
     const d = parseIso(g.date), st = status(g);
     out.push(h("div", { class: "rowline" },
       h("div", { class: "l" }, h("div", { class: "dbox", style: "width:46px;height:46px;flex:none;border-radius:11px" }, h("b", { style: "font-size:17px" }, d.getDate()), h("span", { style: "font-size:10px" }, WD[d.getDay()])),
-        h("div", null, h("b", null, g.time + " · " + (g.title || "Игра")), h("small", null, (g.venue || "") + " · фото " + st.ph + "/" + st.np + ", помощн. " + st.he + "/" + st.nh))),
+        h("div", null, h("b", null, g.time + " · " + (g.title || "Игра")), h("small", null, (g.venue || "") + " · вед. " + st.ho + "/" + st.nho + ", фото " + st.ph + "/" + st.np + ", помощн. " + st.he + "/" + st.nh))),
       h("div", { class: "flex", style: "flex-wrap:nowrap" },
         h("button", { class: "btn sm", onclick: () => { AD.editing = g.id; rerender(); } }, "Изм."),
         h("button", { class: "btn sm danger", onclick: async () => {
@@ -583,13 +589,13 @@ function askSure(msg) { try { return window.confirm(msg); } catch (e) { return t
 function adminTeam(rerender) {
   let name = "", role = "photo";
   const nameInp = h("input", { class: "inp", placeholder: "Имя", oninput: (e) => { name = e.target.value; } });
-  const roleSel = h("select", { class: "inp", style: "width:auto", onchange: (e) => { role = e.target.value; } }, h("option", { value: "photo" }, "Фотограф"), h("option", { value: "helper" }, "Помощник админа"));
+  const roleSel = h("select", { class: "inp", style: "width:auto", onchange: (e) => { role = e.target.value; } }, h("option", { value: "photo" }, "Фотограф"), h("option", { value: "helper" }, "Помощник админа"), h("option", { value: "host" }, "Ведущий"));
   const add = async (e) => {
     e.preventDefault(); const n = name.trim(); if (!n) return nameInp.focus();
     try { await S.api.addPerson(n, role); await refresh(); toast(n + " добавлен(а)"); } catch (ex) { toast("Не сохранилось"); }
   };
   const out = [h("form", { class: "flex", style: "margin-bottom:14px;flex-wrap:nowrap", onsubmit: add }, nameInp, roleSel, h("button", { class: "btn pri sm", type: "submit" }, icon("plus"), "Добавить"))];
-  for (const r of ["photo", "helper"]) {
+  for (const r of ROLES) {
     out.push(h("h4", { style: "margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)" }, ROLE[r]));
     const list = S.people.filter(p => p.role === r);
     if (!list.length) out.push(h("div", { class: "hint" }, "Никого"));
