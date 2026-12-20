@@ -297,3 +297,12 @@ body{font-family:var(--ui);letter-spacing:-.011em;font-feature-settings:"cv11","
 
 .next .ns{white-space:nowrap}
 @media (max-width:420px){.next .ns{white-space:normal}}
+
+/* кнопка админа в шапке */
+.topr{display:flex;align-items:center;gap:8px;min-width:0}
+.adm{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 13px;border-radius:13px;border:1px solid var(--line);background:rgba(20,30,22,.72);color:var(--muted);font-weight:600;font-size:13.5px;letter-spacing:-.01em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);flex:none}
+.adm:hover{border-color:var(--moss);color:var(--ink)}
+.adm.on{background:var(--moss);border-color:var(--moss);color:var(--moss-ink)}
+.adm .dot{width:7px;height:7px;border-radius:50%;background:var(--moss-ink);opacity:.7}
+.me-btn{max-width:46vw}
+@media (max-width:400px){.brand .btxt{display:none}}

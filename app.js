@@ -197,7 +197,11 @@ function header() {
   const needN = mg.filter(g => g.date >= t && !g.cancelled && !status(g).full).length;
   const kick = MONTHS[S.m] + " · " + mg.length + " " + plural(mg.length, "игра", "игры", "игр") + (needN ? " · " + needN + " " + plural(needN, "ждёт", "ждут", "ждут") + " людей" : "");
   return [
-    h("div", { class: "top" + (intro ? " rise" : "") }, h("div", { class: "brand" }, h("span", { class: "logo" }), "смены команды"), btn),
+    h("div", { class: "top" + (intro ? " rise" : "") }, h("div", { class: "brand" }, h("span", { class: "logo" }), h("span", { class: "btxt" }, "смены команды")),
+      h("div", { class: "topr" },
+        S.admin ? h("button", { class: "adm on", onclick: openAdmin, "aria-label": "Админ-панель" }, h("span", { class: "dot" }), "Админ")
+                : h("button", { class: "adm", onclick: openLogin, "aria-label": "Вход для админа" }, "Админ"),
+        btn)),
     h("div", { class: "hero" },
       h("div", { class: "kicker" + (intro ? " rise" : ""), style: "--rd:.05s" }, kick),
       h("h1", null, chars(words[0]), words.length > 1 ? [h("br"), h("span", { class: "accent" }, chars(words.slice(1).join(" ")))] : null),
@@ -371,8 +375,10 @@ async function setCancelled(g, val) {
 function footer() {
   return h("div", { class: "foot" },
     S.admin
-      ? [h("button", { class: "btn dark", onclick: openAdmin }, icon("lock"), "Админ-панель"), h("button", { class: "btn", onclick: async () => { await S.api.logout(); S.admin = false; render(); toast("Вышел из админки"); } }, "Выйти")]
-      : h("button", { class: "btn", onclick: openLogin }, icon("lock"), "Я админ"));
+      ? [h("button", { class: "btn dark", onclick: openAdmin }, "Админ-панель"), h("button", { class: "btn", onclick: logoutAdmin }, "Выйти из админки")]
+      : null);
+}
+async function logoutAdmin() { await S.api.logout(); S.admin = false; if (S._modalClose) S._modalClose(); render(); toast("Вышел из админки");
 }
 
 // ---------- действия ----------
@@ -462,7 +468,9 @@ function openAdmin() {
     S._modalRender = rerender;
     const tab = (k, t) => h("button", { role: "tab", "aria-selected": String(AD.tab === k), onclick: () => { AD.tab = k; rerender(); } }, t);
     const content = AD.tab === "upload" ? adminUpload(rerender, close) : AD.tab === "games" ? adminGames(rerender) : AD.tab === "stats" ? adminStats(rerender) : adminTeam(rerender);
-    return [h("div", { class: "tabs", role: "tablist" }, tab("upload", "Расписание"), tab("games", "Игры"), tab("stats", "Статистика"), tab("team", "Команда")), content];
+    S._modalClose = close;
+    return [h("div", { class: "tabs", role: "tablist" }, tab("upload", "Расписание"), tab("games", "Игры"), tab("stats", "Статистика"), tab("team", "Команда")), content,
+      h("div", { style: "display:flex;justify-content:center;margin-top:22px" }, h("button", { class: "btn sm", onclick: logoutAdmin }, "Выйти из админки"))];
   }, true);
 }
 
