@@ -65,12 +65,17 @@ const LUCIDE = {
   pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>', undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
 };
 function icon(n, size) { const s = document.createElement("span"); s.className = "ic"; s.setAttribute("aria-hidden", "true"); if (!LUCIDE[n]) { s.hidden = true; return s; } const z = size || 16; s.innerHTML = '<svg width="' + z + '" height="' + z + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + LUCIDE[n] + '</svg>'; return s; }
 const isCaps = (t) => !!t && t === t.toUpperCase() && /[A-ZА-ЯЁ]{3}/.test(t);
 const niceTitle = (t) => { t = (t || "").trim(); return isCaps(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
 const niceVenue = (t) => { t = (t || "").trim(); return isCaps(t) ? t.toLowerCase().replace(/(^|[\s\-«"(])([a-zа-яё])/g, (m, a, b) => a + b.toUpperCase()) : t; };
+const ROLE_IC = { host: "mic", photo: "camera", helper: "users" };
 const ROLE_JOIN = { host: "ведущим", photo: "фотографом", helper: "помощником" };
 const ROLE_ONE = { host: "Ведущий", photo: "Фотограф", helper: "Помощники" };
 const pad = (n) => String(n).padStart(2, "0");
@@ -201,10 +206,11 @@ function header() {
   const mg = monthGames();
   const sub = S.loaded ? MONTHS[S.m].charAt(0).toUpperCase() + MONTHS[S.m].slice(1) + " · " + mg.length + " " + plural(mg.length, "игра", "игры", "игр") : "";
   const meBtn = me
-    ? h("button", { class: "me", onclick: pickMe, "aria-label": "Сменить, кто я" }, h("span", { class: "av" }, initials(me.name)), h("span", { class: "nm" }, me.name))
+    ? h("button", { class: "me", onclick: pickMe, "aria-label": "Сменить, кто я" }, h("span", { class: "av " + me.role }, initials(me.name)), h("span", { class: "nm" }, me.name))
     : h("button", { class: "me pick", onclick: pickMe }, "Выбрать себя");
   return h("header", { class: "bar" },
-    h("div", { class: "ttl" }, h("h1", null, "Смены"), h("span", null, sub)),
+    h("div", { class: "brand" }, h("div", { class: "logo", "aria-hidden": "true" }, "CQ"),
+      h("div", { class: "ttl" }, h("h1", null, "Смены"), h("span", null, sub))),
     h("div", { class: "hr" },
       h("button", { class: "iconbtn" + (S.admin ? " on" : ""), onclick: S.admin ? openAdmin : openLogin, "aria-label": S.admin ? "Админ-панель" : "Вход для админа", title: S.admin ? "Админ-панель" : "Вход для админа" }, icon("settings", 17)),
       meBtn));
@@ -226,13 +232,13 @@ function nextCard() {
   const st = status(g), d = parseIso(g.date);
   if (!badge) { badge = st.full ? "Все на месте" : "Не хватает " + st.miss + " " + plural(st.miss, "человека", "человек", "человек"); warn = !st.full; }
   const go = () => { S.y = d.getFullYear(); S.m = d.getMonth(); openDay(g.date); };
-  return h("section", { class: "card next" },
+  return h("section", { class: "card next" + (mineNext ? " hero" : "") },
     h("div", { class: "lbl" }, label),
     h("div", { class: "nrow" },
       h("div", { class: "date" + (mineNext ? " acc" : "") }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
       h("div", { class: "ninfo" }, h("b", null, niceTitle(g.title) || "Игра"),
         h("div", { class: "meta" }, icon("clock", 14), g.time || "—", g.venue ? [h("span", { class: "sep" }, "·"), icon("pin", 14), niceVenue(g.venue)] : null))),
-    h("div", { class: "nfoot" }, h("span", { class: "badge" + (warn ? " warn" : "") }, badge), h("button", { class: "link", onclick: go }, "Открыть")));
+    h("div", { class: "nfoot" }, h("span", { class: "badge" + (warn ? " warn" : "") }, badge), h("button", { class: "btn sm outline", onclick: go }, "Открыть", icon("right", 14))));
 }
 
 function banners() {
@@ -256,12 +262,11 @@ function calendar() {
     if (key === t) cls.push("today");
     if (key < t) cls.push("past");
     if (S.sel === key) cls.push("sel");
-    const kids = [h("span", { class: "n" }, d)];
+    const kids = [h("span", { class: "n" }, d), h("i", { class: "dot" })];
     if (gs.length && !live.length) { cls.push("has", "cancel"); label += ", игра отменена"; }
     else if (gs.length) {
       const sts = live.map(status), full = sts.every(x => x.full), mine = sts.some(x => x.mine);
       cls.push("has"); if (mine) cls.push("mine"); else if (!full && key >= t) cls.push("need"); else cls.push("ok");
-      kids.push(h("i", { class: "dot" }));
       label += ", игра " + live.map(g => g.time).join(", ") + (full ? ", все на месте" : ", не хватает людей") + (mine ? ", ты в смене" : "");
     }
     cells.push(h("button", { class: cls.join(" "), "aria-label": label, disabled: !gs.length || null, onclick: () => openDay(key) }, kids));
@@ -310,8 +315,8 @@ function gameCard(g) {
     const list = su.filter(s => s.p.role === role);
     const need = needOf(g, role), short = list.length < need;
     if (!need && !list.length) return null;
-    const kids = list.map(s => h("span", { class: "chip" + (s.person_id === S.me ? " me" : "") },
-      h("span", { class: "av s" }, initials(s.p.name)), s.p.name + (s.p.active ? "" : " (нет в команде)"),
+    const kids = list.map(s => h("span", { class: "chip" + (s.person_id === S.me ? " mine" : "") },
+      h("span", { class: "av s " + s.p.role }, initials(s.p.name)), s.p.name + (s.p.active ? "" : " (нет в команде)"),
       S.admin ? h("button", { class: "x", "aria-label": "Убрать " + s.p.name, onclick: (e) => { e.stopPropagation(); toggle(g, s.p, false); } }, icon("close", 12)) : null));
     if (short && !g.cancelled) kids.push(h("span", { class: "free" }, list.length ? "ещё " + (need - list.length) + " " + plural(need - list.length, "место", "места", "мест") : "пока никого"));
     if (S.admin) {
@@ -320,7 +325,7 @@ function gameCard(g) {
         h("option", { value: "" }, "+ добавить"), free.map(p => h("option", { value: p.id }, p.name))));
     }
     return h("div", { class: "role" },
-      h("div", { class: "rh" }, h("span", null, ROLE_ONE[role]), h("span", { class: "cnt" + (short && !g.cancelled ? " short" : "") }, list.length + " из " + need)),
+      h("div", { class: "rh" }, h("span", { class: "rl" }, h("span", { class: "ri " + role }, icon(ROLE_IC[role], 14)), ROLE_ONE[role]), h("span", { class: "cnt" + (short && !g.cancelled ? " short" : "") }, list.length + " из " + need)),
       h("div", { class: "ppl" }, kids));
   };
   let action = null;
@@ -330,17 +335,23 @@ function gameCard(g) {
       ? h("button", { class: "btn outline", onclick: () => toggle(g, me, false) }, icon("check"), "Ты записан · отменить")
       : h("button", { class: "btn primary", onclick: (e) => { burst(e.currentTarget); toggle(g, me, true); } }, icon("plus"), "Записаться " + ROLE_JOIN[me.role]);
   }
-  const adminBar = S.admin ? h("div", { class: "gadmin" }, h("button", { class: "btn ghost sm" + (g.cancelled ? "" : " danger"), onclick: () => setCancelled(g, !g.cancelled) }, g.cancelled ? "Вернуть игру" : "Отменить игру")) : null;
+  const adminBar = S.admin ? h("button", { class: "btn outline sm gadmin" + (g.cancelled ? "" : " danger"), onclick: () => setCancelled(g, !g.cancelled) }, icon(g.cancelled ? "undo" : "ban", 15), g.cancelled ? "Вернуть игру" : "Отменить игру") : null;
+  const st = status(g), isPast = g.date < t;
+  const pill = g.cancelled ? h("span", { class: "pill bad" }, "Отменена")
+    : st.mine ? h("span", { class: "pill acc" }, "Ты в смене")
+    : isPast ? null
+    : st.full ? h("span", { class: "pill ok" }, "Все на месте")
+    : h("span", { class: "pill warn" }, "Нужно ещё " + st.miss);
+  const tone = g.cancelled ? "" : st.mine ? " acc" : isPast ? "" : st.full ? " ok" : " warn";
   return h("section", { class: "card game" + (g.date < t ? " past" : "") + (g.cancelled ? " cancelled" : ""), id: "g-" + g.id, "data-date": g.date },
     h("div", { class: "ghead" },
-      h("div", { class: "date sm" }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
+      h("div", { class: "date sm" + tone }, h("b", null, d.getDate()), h("span", null, WD[d.getDay()])),
       h("div", { class: "ginfo" },
-        g.cancelled ? h("span", { class: "badge warn" }, "Игра отменена") : null,
-        h("b", { class: "gt" }, niceTitle(g.title) || "Игра"),
+        h("div", { class: "gtrow" }, h("b", { class: "gt" }, niceTitle(g.title) || "Игра"), pill),
         g.subtitle ? h("div", { class: "gs" }, g.subtitle) : null,
         h("div", { class: "meta" }, icon("clock", 14), g.time || "—", g.venue ? [h("span", { class: "sep" }, "·"), icon("pin", 14), niceVenue(g.venue)] : null))),
     h("div", { class: "roles" }, ROLES.map(roleRow)),
-    action, adminBar);
+    (action || adminBar) ? h("div", { class: "gact" }, action, adminBar) : null);
 }
 
 async function setCancelled(g, val) {
