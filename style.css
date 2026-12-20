@@ -264,3 +264,36 @@ select.inp option{background:var(--card-solid)}
 .sbar{display:flex;height:6px;border-radius:3px;background:#0F1611;overflow:hidden;margin-top:6px}
 .sbar .h{background:var(--moss)}.sbar .a{background:var(--moss);opacity:.35}
 .snum{text-align:right}.snum b{display:block;font-size:22px;font-weight:800;line-height:1}.snum small{color:var(--muted);font-size:11px;white-space:nowrap}
+
+/* ===== шрифт как в iPhone: SF Pro на Apple, Inter на остальных ===== */
+:root{--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Segoe UI",Roboto,sans-serif;--px:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,"Segoe UI",Roboto,sans-serif}
+body{font-family:var(--ui);letter-spacing:-.011em;font-feature-settings:"cv11","ss01"}
+.day .n,.dbox b,.next .nd b,.gtime,.stile b,.snum b,.rh .need{font-variant-numeric:tabular-nums}
+.brand{font-family:var(--ui);font-weight:600;font-size:14px;letter-spacing:-.01em;text-transform:none;color:var(--moss)}
+.hero .kicker{font-weight:600;letter-spacing:-.005em;text-transform:none;font-size:14px}
+.hero h1{font-family:var(--px);font-weight:800;font-size:58px;line-height:1;letter-spacing:-.045em;text-transform:none;text-shadow:0 0 30px rgba(255,240,200,.16)}
+.hero h1 .accent{color:#B9DB98;text-shadow:0 0 22px rgba(170,220,130,.45),0 0 60px rgba(150,230,110,.18);animation:glow2 5s ease-in-out infinite}
+@keyframes glow2{50%{text-shadow:0 0 12px rgba(170,220,130,.3),0 0 40px rgba(150,230,110,.1)}}
+.hero h1 .ch{animation:on .45s ease-out both;animation-delay:calc(var(--i)*35ms)}
+@keyframes on{from{opacity:0;transform:translateY(8px);filter:blur(4px)}}
+@media (min-width:700px){.hero h1{font-size:92px}}
+@media (max-width:360px){.hero h1{font-size:46px}}
+.mnav h2{font-family:var(--px);font-weight:700;font-size:26px;letter-spacing:-.03em;text-transform:capitalize}
+.mnav h2 small{font-weight:600;font-size:15px}
+.list-head h3,.sh-head h3{font-family:var(--px);font-weight:700;font-size:22px;letter-spacing:-.03em;text-transform:none}
+.gtitle{font-family:var(--ui);font-weight:700;font-size:16px;letter-spacing:-.02em;text-transform:lowercase;display:inline-block}
+.gtitle::first-letter{text-transform:uppercase}
+.gtime{font-weight:700;letter-spacing:-.02em}
+.rh{font-family:var(--ui);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.join{font-family:var(--ui);font-weight:700;font-size:15px;letter-spacing:-.01em;text-transform:none;border-radius:14px;padding:12px}
+.ctag{font-family:var(--ui);font-weight:700;font-size:13px;letter-spacing:-.005em;text-transform:none}
+.drop b,.empty b{font-family:var(--ui);font-weight:700;font-size:17px;letter-spacing:-.02em;text-transform:none}
+.me-btn.empty{font-family:var(--ui);font-weight:700;font-size:14px;text-transform:none}
+.dbox b,.next .nd b{font-weight:700;letter-spacing:-.03em}
+.next .nb small,.who-group h4,.shead,.field label{letter-spacing:.03em}
+.chipbtn,.tabs button{font-weight:600;letter-spacing:-.01em}
+.btn{font-weight:600;letter-spacing:-.01em}
+.toast{font-weight:600;letter-spacing:-.01em}
+
+.next .ns{white-space:nowrap}
+@media (max-width:420px){.next .ns{white-space:normal}}
